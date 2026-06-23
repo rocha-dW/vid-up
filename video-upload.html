@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UploadVid — Bagikan Momenmu</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0C0C10;
+      --surface: #16161C;
+      --surface2: #1E1E28;
+      --border: #2A2A35;
+      --accent: #7B5CF0;
+      --accent-glow: rgba(123,92,240,0.15);
+      --accent-light: #A78BFA;
+      --text: #F0EFF4;
+      --muted: #8C8A9A;
+      --success: #34D399;
+      --error: #F87171;
+      --warning: #FBBF24;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ========== PAGES ========== */
+    .page { display: none; flex-direction: column; min-height: 100vh; }
+    .page.active { display: flex; }
+
+    /* ========== NAV ========== */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 40px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: rgba(12,12,16,0.85);
+      backdrop-filter: blur(12px); z-index: 100;
+    }
+    .logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.03em; cursor: pointer; }
+    .logo span { color: var(--accent-light); }
+    .nav-right { display: flex; gap: 12px; align-items: center; }
+    .nav-user { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700; color: #fff; cursor: pointer;
+    }
+    .nav-username { font-size: 0.875rem; font-weight: 500; }
+    .btn { border: none; border-radius: 9px; font-family: 'Inter', sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; padding: 8px 16px; transition: all .2s; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--accent-light); color: var(--accent-light); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-light); }
+    .btn-logout { background: transparent; color: var(--muted); border: none; font-size: 0.8rem; cursor: pointer; padding: 6px 10px; border-radius: 6px; }
+    .btn-logout:hover { color: var(--error); }
+
+    /* ========== AUTH PAGE ========== */
+    .auth-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px;
+    }
+    .auth-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 40px; width: 100%; max-width: 420px;
+    }
+    .auth-tabs { display: flex; gap: 0; margin-bottom: 32px; background: var(--surface2); border-radius: 10px; padding: 4px; }
+    .auth-tab {
+      flex: 1; padding: 9px; text-align: center; font-size: 0.875rem; font-weight: 500;
+      border-radius: 8px; cursor: pointer; color: var(--muted); transition: all .2s;
+    }
+    .auth-tab.active { background: var(--accent); color: #fff; }
+    .auth-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 6px; }
+    .auth-sub { color: var(--muted); font-size: 0.875rem; margin-bottom: 24px; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); padding: 11px 14px;
+      font-size: 0.875rem; font-family: 'Inter', sans-serif; outline: none; transition: border-color .2s;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .field input.error-input { border-color: var(--error); }
+    .field-error { color: var(--error); font-size: 0.75rem; margin-top: 4px; display: none; }
+    .field-error.show { display: block; }
+    .auth-submit {
+      width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent), #6D48E0);
+      border: none; border-radius: 11px; color: #fff; font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: opacity .2s; margin-top: 8px;
+    }
+    .auth-submit:hover { opacity: .85; }
+    .auth-divider { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 18px 0; position: relative; }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; position: absolute; top: 50%; width: 38%; height: 1px; background: var(--border);
+    }
+    .auth-divider::before { left: 0; } .auth-divider::after { right: 0; }
+    .social-btn {
+      width: 100%; padding: 11px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.875rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: border-color .2s;
+    }
+    .social-btn:hover { border-color: var(--accent-light); }
+
+    /* ========== UPLOAD PAGE ========== */
+    .upload-main {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      padding: 56px 24px; gap: 40px;
+    }
+    .hero { text-align: center; max-width: 540px; }
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 12px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent-light), #C4B5FD);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p { color: var(--muted); font-size: 0.95rem; line-height: 1.65; }
+
+    .upload-card {
+      width: 100%; max-width: 700px;
+      background: var(--surface); border: 1.5px dashed var(--border);
+      border-radius: 20px; transition: border-color .3s, box-shadow .3s; overflow: hidden;
+    }
+    .upload-card.drag-over { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+    .upload-inner {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 52px 32px; gap: 18px; cursor: pointer; user-select: none;
+    }
+    .upload-icon {
+      width: 72px; height: 72px; border-radius: 18px; background: var(--accent-glow);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .upload-icon svg { width: 32px; height: 32px; color: var(--accent-light); }
+    .upload-inner h2 { font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; }
+    .upload-inner p { color: var(--muted); font-size: 0.875rem; }
+    .upload-inner p span { color: var(--accent-light); font-weight: 500; }
+    .formats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .tag { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; color: var(--muted); }
+    #fileInput { display: none; }
+
+    /* ========== PROGRESS LIST ========== */
+    .progress-section { width: 100%; max-width: 700px; display: none; flex-direction: column; gap: 14px; }
+    .progress-section.visible { display: flex; }
+
+    .file-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; display: flex; align-items: flex-start; gap: 14px;
+    }
+    /* thumbnail */
+    .file-thumb {
+      width: 100px; height: 68px; border-radius: 10px; overflow: hidden;
+      background: var(--surface2); flex-shrink: 0; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .file-thumb video { width: 100%; height: 100%; object-fit: cover; }
+    .file-thumb .thumb-icon { color: var(--muted); }
+    .file-thumb .play-badge {
+      position: absolute; background: rgba(0,0,0,.5); border-radius: 50%;
+      width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+    .file-meta { font-size: 0.75rem; color: var(--muted); margin-bottom: 10px; }
+    .bar-wrap { background: var(--surface2); border-radius: 99px; height: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); width: 0%; transition: width .1s linear; }
+    .file-status { font-size: 0.75rem; margin-top: 5px; }
+    .file-status.uploading { color: var(--accent-light); }
+    .file-status.done { color: var(--success); }
+    .file-status.error { color: var(--error); }
+    .remove-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 6px; transition: color .2s; flex-shrink: 0; }
+    .remove-btn:hover { color: var(--error); }
+
+    /* ========== META FORM ========== */
+    .meta-form {
+      width: 100%; max-width: 700px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px; display: none; flex-direction: column; gap: 18px;
+    }
+    .meta-form.visible { display: flex; }
+    .meta-form h3 { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 1rem; }
+    .mf-label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 6px; }
+    .mf-input, .mf-textarea, .mf-select {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); padding: 10px 14px;
+      font-size: 0.875rem; font-family: 'Inter', sans-serif; outline: none; transition: border-color .2s;
+    }
+    .mf-textarea { resize: vertical; min-height: 80px; }
+    .mf-input:focus, .mf-textarea:focus, .mf-select:focus { border-color: var(--accent); }
+    .mf-select option { background: var(--surface2); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .submit-btn {
+      background: linear-gradient(135deg, var(--accent), #6D48E0); color: #fff; border: none;
+      padding: 12px 28px; border-radius: 11px; font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: opacity .2s, transform .1s;
+      align-self: flex-end;
+    }
+    .submit-btn:hover { opacity: .85; }
+    .submit-btn:active { transform: scale(.98); }
+    .submit-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ========== SUCCESS ========== */
+    .success-banner {
+      width: 100%; max-width: 700px; background: #0F2420; border: 1px solid #22543D;
+      border-radius: 14px; padding: 20px 24px; display: none; align-items: center; gap: 14px;
+    }
+    .success-banner.visible { display: flex; }
+    .success-banner svg { color: var(--success); flex-shrink: 0; }
+    .success-banner p { font-size: 0.9rem; }
+    .success-banner strong { color: var(--success); }
+    .new-upload-btn {
+      margin-left: auto; background: var(--success); color: #0F2420; border: none;
+      padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+    }
+
+    /* ========== TOAST ========== */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+      font-size: 0.875rem; color: var(--text); display: flex; align-items: center; gap: 10px;
+      z-index: 999; transform: translateY(80px); opacity: 0; transition: all .3s;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4); max-width: 320px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.toast-success { border-color: var(--success); }
+    .toast.toast-error { border-color: var(--error); }
+
+    /* ========== FOOTER ========== */
+    footer { text-align: center; padding: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.78rem; }
+
+    @media (max-width: 600px) {
+      nav { padding: 14px 18px; }
+      .upload-inner { padding: 36px 18px; }
+      .form-row { grid-template-columns: 1fr; }
+      .file-thumb { width: 72px; height: 52px; }
+      .auth-card { padding: 28px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== AUTH PAGE ===== -->
+<div class="page active" id="authPage">
+  <nav>
+    <div class="logo" onclick="goTo('authPage')">Upload<span>Vid</span></div>
+  </nav>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Masuk</div>
+        <div class="auth-tab" id="tabRegister" onclick="switchTab('register')">Daftar</div>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="loginForm">
+        <div class="auth-title">Selamat datang kembali</div>
+        <div class="auth-sub">Masuk untuk mulai bagikan videomu</div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="loginEmail" placeholder="kamu@email.com" />
+          <div class="field-error" id="loginEmailErr">Email tidak valid</div>
+        </div>
+        <div class="field">
+          <label>Kata sandi</label>
+          <input type="password" id="loginPass" placeholder="••••••••" />
+          <div class="field-error" id="loginPassErr">Kata sandi minimal 6 karakter</div>
+        </div>
+        <button class="auth-submit" onclick="doLogin()">Masuk</button>
+        <div class="auth-divider">atau</div>
+        <button class="social-btn" onclick="doSocialLogin()">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Lanjutkan dengan Google
+        </button>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="registerForm" style="display:none">
+        <div class="auth-title">Buat akun baru</div>
+        <div class="auth-sub">Gratis selamanya, tanpa kartu kredit</div>
+        <div class="field">
+          <label>Nama lengkap</label>
+          <input type="text" id="regName" placeholder="Nama kamu" />
+          <div class="field-error" id="regNameErr">Nama tidak boleh kosong</div>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="regEmail" placeholder="kamu@email.com" />
+          <div class="field-error" id="regEmailErr">Email tidak valid</div>
+        </div>
+        <div class="field">
+          <label>Kata sandi</label>
+          <input type="password" id="regPass" placeholder="Min. 6 karakter" />
+          <div class="field-error" id="regPassErr">Kata sandi minimal 6 karakter</div>
+        </div>
+        <div class="field">
+          <label>Konfirmasi kata sandi</label>
+          <input type="password" id="regPass2" placeholder="Ulangi kata sandi" />
+          <div class="field-error" id="regPass2Err">Kata sandi tidak cocok</div>
+        </div>
+        <button class="auth-submit" onclick="doRegister()">Buat Akun</button>
+        <div class="auth-divider">atau</div>
+        <button class="social-btn" onclick="doSocialLogin()">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Lanjutkan dengan Google
+        </button>
+      </div>
+    </div>
+  </div>
+  <footer>© 2026 UploadVid</footer>
+</div>
+
+<!-- ===== UPLOAD PAGE ===== -->
+<div class="page" id="uploadPage">
+  <nav>
+    <div class="logo" onclick="goTo('uploadPage')">Upload<span>Vid</span></div>
+    <div class="nav-right">
+      <div class="nav-user">
+        <div class="avatar" id="userAvatar">?</div>
+        <span class="nav-username" id="userDisplayName"></span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Keluar</button>
+    </div>
+  </nav>
+
+  <div class="upload-main">
+    <div class="hero">
+      <h1>Bagikan video<br><em>tanpa batas.</em></h1>
+      <p>Upload, atur, dan bagikan videomu ke siapa saja. Cepat, aman, dan mudah digunakan.</p>
+    </div>
+
+    <!-- DROP ZONE -->
+    <div class="upload-card" id="dropZone">
+      <div class="upload-inner" id="uploadInner">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 12V4m0 0L8 8m4-4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2>Seret & lepas video di sini</h2>
+        <p>atau <span>klik untuk memilih file</span> dari perangkatmu</p>
+        <div class="formats">
+          <span class="tag">MP4</span><span class="tag">MOV</span><span class="tag">AVI</span>
+          <span class="tag">MKV</span><span class="tag">WEBM</span><span class="tag">max 2 GB</span>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="video/*" multiple />
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-section" id="progressSection"></div>
+
+    <!-- META FORM -->
+    <div class="meta-form" id="metaForm">
+      <h3>Detail Video</h3>
+      <div>
+        <label class="mf-label" for="vidTitle">Judul</label>
+        <input class="mf-input" type="text" id="vidTitle" placeholder="Masukkan judul video..." />
+      </div>
+      <div>
+        <label class="mf-label" for="vidDesc">Deskripsi</label>
+        <textarea class="mf-textarea" id="vidDesc" placeholder="Ceritakan isi videomu..."></textarea>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="mf-label" for="vidCategory">Kategori</label>
+          <select class="mf-select" id="vidCategory">
+            <option value="">Pilih kategori</option>
+            <option>Hiburan</option><option>Pendidikan</option><option>Musik</option>
+            <option>Olahraga</option><option>Gaming</option><option>Teknologi</option><option>Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="mf-label" for="vidVisibility">Visibilitas</label>
+          <select class="mf-select" id="vidVisibility">
+            <option>Publik</option><option>Privat</option><option>Hanya tautan</option>
+          </select>
+        </div>
+      </div>
+      <button class="submit-btn" id="submitBtn" disabled onclick="doPublish()">Publikasikan Video</button>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="success-banner" id="successBanner">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 12l2 2 4-4M12 2a10 10 0 100 20A10 10 0 0012 2z" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p><strong>Video berhasil dipublikasikan!</strong> Videomu kini dapat diakses sesuai pengaturan visibilitas.</p>
+      <button class="new-upload-btn" onclick="resetUpload()">Upload Lagi</button>
+    </div>
+  </div>
+  <footer>© 2026 UploadVid · Dibuat dengan ❤️</footer>
+</div>
+
+<script>
+  // ===== STATE =====
+  let currentUser = null;
+  let uploadedCount = 0;
+  let totalFiles = 0;
+
+  // ===== NAVIGATION =====
+  function goTo(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  // ===== TOAST =====
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    const icon = type === 'success'
+      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2"><path d="M9 12l2 2 4-4M12 2a10 10 0 100 20A10 10 0 0012 2z" stroke-linecap="round"/></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01" stroke-linecap="round"/></svg>';
+    t.innerHTML = icon + msg;
+    t.className = 'toast show toast-' + type;
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  // ===== AUTH TAB =====
+  function switchTab(tab) {
+    document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+    document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+    document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+  }
+
+  function setError(id, show) {
+    const el = document.getElementById(id);
+    el.classList.toggle('show', show);
+    const inputId = id.replace('Err', '');
+    const input = document.getElementById(inputId);
+    if (input) input.classList.toggle('error-input', show);
+  }
+
+  // ===== LOGIN =====
+  function doLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    let ok = true;
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    setError('loginEmailErr', !emailOk); if (!emailOk) ok = false;
+    setError('loginPassErr', pass.length < 6); if (pass.length < 6) ok = false;
+    if (!ok) return;
+
+    // Simulasi API login
+    currentUser = { name: email.split('@')[0], email };
+    loginSuccess();
+  }
+
+  function doRegister() {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const pass = document.getElementById('regPass').value;
+    const pass2 = document.getElementById('regPass2').value;
+    let ok = true;
+    setError('regNameErr', !name); if (!name) ok = false;
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    setError('regEmailErr', !emailOk); if (!emailOk) ok = false;
+    setError('regPassErr', pass.length < 6); if (pass.length < 6) ok = false;
+    setError('regPass2Err', pass !== pass2); if (pass !== pass2) ok = false;
+    if (!ok) return;
+
+    currentUser = { name, email };
+    loginSuccess();
+  }
+
+  function doSocialLogin() {
+    currentUser = { name: 'Pengguna Google', email: 'pengguna@gmail.com' };
+    loginSuccess();
+  }
+
+  function loginSuccess() {
+    document.getElementById('userDisplayName').textContent = currentUser.name;
+    document.getElementById('userAvatar').textContent = currentUser.name[0].toUpperCase();
+    showToast('Selamat datang, ' + currentUser.name + '!');
+    goTo('uploadPage');
+  }
+
+  function doLogout() {
+    currentUser = null;
+    resetUpload();
+    showToast('Kamu telah keluar', 'error');
+    goTo('authPage');
+  }
+
+  // ===== FILE HANDLING =====
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const uploadInner = document.getElementById('uploadInner');
+  const progressSection = document.getElementById('progressSection');
+  const metaForm = document.getElementById('metaForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const successBanner = document.getElementById('successBanner');
+
+  uploadInner.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+  fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+
+  function formatSize(bytes) {
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  }
+
+  function formatDuration(secs) {
+    if (!secs || isNaN(secs)) return '';
+    const m = Math.floor(secs / 60), s = Math.floor(secs % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function handleFiles(files) {
+    if (!files.length) return;
+    progressSection.classList.add('visible');
+    metaForm.classList.add('visible');
+    successBanner.classList.remove('visible');
+    totalFiles += files.length;
+    Array.from(files).forEach(file => {
+      if (!file.type.startsWith('video/')) {
+        showToast('"' + file.name + '" bukan file video.', 'error');
+        totalFiles--; return;
+      }
+      if (file.size > 2 * 1024 * 1024 * 1024) {
+        showToast('"' + file.name + '" melebihi batas 2 GB.', 'error');
+        totalFiles--; return;
+      }
+      addFileItem(file);
+    });
+    fileInput.value = '';
+  }
+
+  function addFileItem(file) {
+    const id = 'f' + Date.now() + Math.random().toString(36).slice(2);
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    item.id = id;
+    item.innerHTML = `
+      <div class="file-thumb" id="thumb-${id}">
+        <svg class="thumb-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="file-info">
+        <div class="file-name">${file.name}</div>
+        <div class="file-meta" id="meta-${id}">${formatSize(file.size)}</div>
+        <div class="bar-wrap"><div class="bar-fill" id="bar-${id}"></div></div>
+        <div class="file-status uploading" id="status-${id}">Mengunggah… 0%</div>
+      </div>
+      <button class="remove-btn" onclick="removeFile('${id}')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/>
+        </svg>
+      </button>`;
+    progressSection.appendChild(item);
+
+    // Generate thumbnail
+    generateThumbnail(file, id);
+    // Simulate upload
+    simulateUpload(id, file.name);
+  }
+
+  function generateThumbnail(file, id) {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.src = url;
+    video.muted = true;
+    video.preload = 'metadata';
+    video.addEventListener('loadedmetadata', () => {
+      // Update duration
+      const dur = formatDuration(video.duration);
+      const metaEl = document.getElementById('meta-' + id);
+      if (metaEl && dur) metaEl.textContent = formatSize(file.size) + ' · ' + dur;
+      video.currentTime = Math.min(1, video.duration / 4);
+    });
+    video.addEventListener('seeked', () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 200; canvas.height = 130;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const thumbEl = document.getElementById('thumb-' + id);
+      if (thumbEl) {
+        thumbEl.innerHTML = `<img src="${canvas.toDataURL()}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />
+          <div class="play-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M5 3l14 9-14 9V3z"/></svg></div>`;
+      }
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  function simulateUpload(id, name) {
+    const bar = document.getElementById('bar-' + id);
+    const status = document.getElementById('status-' + id);
+    let pct = 0;
+    const interval = setInterval(() => {
+      pct += Math.random() * 10 + 2;
+      if (pct >= 100) {
+        pct = 100;
+        clearInterval(interval);
+        if (status) { status.textContent = '✓ Selesai diunggah'; status.className = 'file-status done'; }
+        uploadedCount++;
+        if (uploadedCount >= totalFiles) {
+          submitBtn.disabled = false;
+          showToast('Semua file selesai diunggah!');
+        }
+      }
+      if (bar) bar.style.width = pct + '%';
+      if (status && pct < 100) status.textContent = 'Mengunggah… ' + Math.round(pct) + '%';
+    }, 180);
+  }
+
+  function removeFile(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+    totalFiles = Math.max(0, totalFiles - 1);
+    if (!document.querySelector('.file-item')) {
+      progressSection.classList.remove('visible');
+      metaForm.classList.remove('visible');
+      submitBtn.disabled = true;
+      uploadedCount = 0; totalFiles = 0;
+    }
+  }
+
+  function doPublish() {
+    const title = document.getElementById('vidTitle').value.trim();
+    if (!title) { showToast('Judul video wajib diisi', 'error'); document.getElementById('vidTitle').focus(); return; }
+    metaForm.classList.remove('visible');
+    successBanner.classList.add('visible');
+    successBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function resetUpload() {
+    progressSection.innerHTML = '';
+    progressSection.classList.remove('visible');
+    metaForm.classList.remove('visible');
+    successBanner.classList.remove('visible');
+    document.getElementById('vidTitle').value = '';
+    document.getElementById('vidDesc').value = '';
+    submitBtn.disabled = true;
+    uploadedCount = 0; totalFiles = 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
